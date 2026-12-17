@@ -71,6 +71,18 @@ async function checkOverview(page,key) {
 }
 const sumBoard=page=>page.locator('#dcap-v2-leaderboard-results tbody tr').evaluateAll(rows=>
  rows.reduce((sum,row)=>sum+Number(row.cells[2].textContent.replaceAll(',','')),0));
+async function checkPublishedLabels(page) {
+ const hero=page.locator('.points-hero');
+ assert.equal(await hero.locator('[data-points-period]').innerText(),'Latest published contributions: '+valid.throughDate);
+ assert((await hero.innerText()).includes('Current Rule 2.1'),'Identify the active rule separately from the selected season');
+}
+async function checkSeasonHistoryFits(page) {
+ const panel=page.locator('.dcap-season-history');
+ assert.deepEqual(await panel.locator('thead th').allTextContents(),['Season','Points','Contributions','Rank']);
+ const fits=await panel.evaluate(node=>node.scrollWidth<=node.clientWidth &&
+  [...node.querySelectorAll('th,td')].every(cell=>cell.clientWidth>0 && cell.scrollWidth<=cell.clientWidth));
+ assert(fits,'Season history must show all four columns without scrolling at '+page.viewportSize().width+'px');
+}
 const e=await context(390,true);
 try{
  const page=e.page;
@@ -80,16 +92,16 @@ try{
   await page.waitForFunction(()=>window.DCAP_V2_STATUS?.revision==='live',{timeout:30000});
   const status=await page.evaluate(()=>window.DCAP_V2_STATUS),main=await page.locator('main').innerText();
   assert.equal(status.rewards,false);
-  assert(main.includes('Latest contributions: '+valid.throughDate),'Latest date derives from verified feed');
+  await checkPublishedLabels(page);
   assert(!main.includes('Data source:')&&!main.includes('Refreshed when the page is opened'),'No redundant technical copy');
   if(path==='/points/'){
    const hero=page.locator('.points-hero');
-   assert.equal(await hero.locator('[data-points-period]').innerText(),'Latest contributions: '+valid.throughDate);
    await checkOverview(page,currentMonth);
    assert.equal(await hero.locator('[data-points-season]').innerText(),await picker(page).locator('option:checked').textContent());
-   assert.equal(new URL(await hero.getByRole('link',{name:/Rule 2\.1/}).getAttribute('href')).pathname,'/points/how-points-work/');
+   assert.equal(new URL(await hero.getByRole('link',{name:/Current Rule 2\.1/}).getAttribute('href')).pathname,'/points/how-points-work/');
    await picker(page).selectOption('2026-09');
    await checkOverview(page,'2026-09');
+   await checkPublishedLabels(page);
    assert.equal(await hero.locator('[data-points-season]').innerText(),'Season 0.1 — September 2026');
    for(const link of await page.locator('.points-dashboard-grid a[href*="season="]').all()){
     assert.equal(new URL(await link.getAttribute('href')).searchParams.get('season'),'2026-09');
@@ -110,6 +122,7 @@ try{
    let total=0,count=0;
    for(const key of monthKeys){
     await picker(page).selectOption(key);
+    await checkPublishedLabels(page);
     assert((await page.locator('.dcap-v2-production thead').innerText()).includes('Contributions'));
     const current=monthAwards(key);
     total+=sumPoints(current); count+=current.length;
@@ -145,6 +158,7 @@ try{
   if(path==='/points/statistics/'){
    assert.equal(await picker(page).inputValue(),currentMonth);
    await picker(page).selectOption('2026-09');
+   await checkPublishedLabels(page);
    assert.equal(await page.locator('.points-stat-bar-fill').count(),new Set(monthAwards('2026-09').map(a=>a.eventId)).size);
    await picker(page).selectOption('all');
    assert.equal(await page.locator('.points-daily-chart svg').count(),1);
@@ -179,6 +193,8 @@ try{
  await page.goto(route('/points/members/profile/?member='+name),{waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>window.DCAP_V2_STATUS?.revision==='live',{timeout:30000});
  assert((await page.locator('main').innerText()).includes(baseline.members[0].displayName));
+ await checkPublishedLabels(page);
+ await checkSeasonHistoryFits(page);
  const personal=merged.awards.filter(a=>a.memberId===name);
  const history=await page.locator('.dcap-season-history tbody tr').evaluateAll(rows=>rows.map(r=>[...r.cells].map(c=>c.textContent)));
  assert.equal(history.length,new Set(personal.map(a=>a.eventDate.slice(0,7))).size);
@@ -247,6 +263,7 @@ try{
    await wide.page.goto(start+path+(path.includes('?')?'&':'?')+'dcapV2Review=private',{waitUntil:'domcontentloaded'});
    await wide.page.waitForSelector('.dcap-v2-production');
    assert(await wide.page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth),path+' overflows at '+width);
+   if(path.startsWith('/points/members/profile/'))await checkSeasonHistoryFits(wide.page);
    if(path==='/points/leaderboard/'){
     await picker(wide.page).selectOption('2026-09');
     const tableFits=await wide.page.locator('#dcap-v2-leaderboard-results .dcap-v2-scroll').evaluate(panel=>panel.scrollWidth<=panel.clientWidth);

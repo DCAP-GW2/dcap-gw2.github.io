@@ -264,7 +264,7 @@ export async function mount(viewName,{privatePreview=false}={}) {
    const period=hero.querySelector('[data-points-period]');
    if(period){
     const latest=result.data.continuing?.throughDate||result.data.awards.reduce((max,a)=>a.eventDate>max?a.eventDate:max,'');
-    period.textContent='Latest contributions: '+(latest||'Not available');
+    period.textContent='Latest published contributions: '+(latest||'Not available');
    }
    const rule=hero.querySelector('[data-points-rule-version], [data-points-rule-reference]');
    if(rule)rule.textContent=ruleVersion(result.data);

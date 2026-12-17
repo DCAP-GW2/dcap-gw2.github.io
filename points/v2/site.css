@@ -17,7 +17,8 @@
 .dcap-v2-production button{margin-top:.75rem;padding:.5rem 1rem;cursor:pointer}
 .dcap-v2-production #dcap-v2-profile-history tbody th{white-space:nowrap}
 @media(max-width:600px){
-  .dcap-v2-production .dcap-v2-table:has(thead th:nth-child(4)){min-width:520px}
+  /* Let compact tables override the default width for four columns. */
+  .dcap-v2-production .dcap-v2-table:where(:has(thead th:nth-child(4))){min-width:520px}
   .dcap-v2-production #dcap-v2-leaderboard-results .dcap-v2-table{min-width:0;table-layout:fixed}
   .dcap-v2-production #dcap-v2-leaderboard-results :is(th,td){padding-inline:.3rem;overflow-wrap:anywhere;white-space:normal}
   .dcap-v2-production #dcap-v2-leaderboard-results :is(th,td):first-child{width:18%;min-width:0}
@@ -67,6 +68,6 @@
 .dcap-v2-production .dcap-no-awards { color:var(--muted);margin:1rem 0 }
 @media(max-width:600px) {
   .dcap-v2-production .dcap-season-history .dcap-v2-table { min-width:0;font-size:.81rem }
-  .dcap-v2-production .dcap-season-history :is(th,td) { padding-inline:.25rem }
-  .dcap-v2-production .dcap-season-history th:first-child { min-width:0;overflow-wrap:anywhere }
+  .dcap-v2-production .dcap-season-history :is(th,td) { padding-inline:.25rem;vertical-align:middle }
+  .dcap-v2-production .dcap-season-history th:first-child { min-width:0;overflow-wrap:anywhere;text-wrap:balance }
 }
