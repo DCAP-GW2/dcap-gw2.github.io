@@ -204,9 +204,14 @@ function view(root,name,doc,result,privatePreview){
   intro(root,member.displayName,doc,result);root.append(el('p',`${fmt(member.candidatePoints)} points from ${fmt(member.awardCandidateCount)} ${member.awardCandidateCount === 1 ? "contribution" : "contributions"}.`));
   const monthly = monthlyResults(doc);
   const historyRows = [];
-  for (const {key,label} of seasonCalendar()) {
+  for (const {key,label,number,shortDate} of seasonCalendar()) {
     const row = monthly(key).rows.find(r => r.member.id === member.id);
-    if (row) historyRows.push([label, fmt(row.points), fmt(row.count), row.rank]);
+    if (!row) continue;
+    const season = el('span',null,'dcap-history-label');
+    const compact = el('span',number,'dcap-history-compact');
+    compact.append(el('br'), document.createTextNode(shortDate));
+    season.append(el('span',label,'dcap-history-full'),compact);
+    historyRows.push([season, fmt(row.points), fmt(row.count), row.rank]);
   }
   if (historyRows.length) {
     const history = table(['Season','Points','Contributions','Rank'],historyRows);

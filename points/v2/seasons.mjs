@@ -3,6 +3,9 @@
 const monthName = new Intl.DateTimeFormat('en-NZ', {
   month: 'long', year: 'numeric', timeZone: 'UTC'
 });
+const shortMonth = new Intl.DateTimeFormat('en-NZ', {
+  month: 'short', year: 'numeric', timeZone: 'UTC'
+});
 
 export function seasonCalendar(now = new Date()) {
   const months = [];
@@ -12,7 +15,8 @@ export function seasonCalendar(now = new Date()) {
     const number = offset < 0 ? '0.' + (offset + 5) : String(offset + 1);
     months.push({
       key: date.toISOString().slice(0, 7),
-      label: 'Season ' + number + ' — ' + monthName.format(date)
+      label: 'Season ' + number + ' — ' + monthName.format(date),
+      number, shortDate: shortMonth.format(date)
     });
   }
   return months;
