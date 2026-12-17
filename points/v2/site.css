@@ -17,7 +17,8 @@
 .dcap-v2-production button{margin-top:.75rem;padding:.5rem 1rem;cursor:pointer}
 .dcap-v2-production #dcap-v2-profile-history tbody th{white-space:nowrap}
 @media(max-width:600px){
-  .dcap-v2-production .dcap-v2-table:has(thead th:nth-child(4)){min-width:520px}
+  /* Let compact tables override the default width for four columns. */
+  .dcap-v2-production .dcap-v2-table:where(:has(thead th:nth-child(4))){min-width:520px}
   .dcap-v2-production #dcap-v2-leaderboard-results .dcap-v2-table{min-width:0;table-layout:fixed}
   .dcap-v2-production #dcap-v2-leaderboard-results :is(th,td){padding-inline:.3rem;overflow-wrap:anywhere;white-space:normal}
   .dcap-v2-production #dcap-v2-leaderboard-results :is(th,td):first-child{width:18%;min-width:0}
@@ -39,3 +40,43 @@
 .dcap-v2-production .dcap-v2-error{padding:1.5rem}
 .dcap-v2-production .dcap-v2-error h2{margin:0 0 .75rem}
 .dcap-v2-production .dcap-v2-error p{margin:0}
+
+.dcap-v2-production .dcap-period {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:.75rem;
+  margin:0 0 1.25rem;
+}
+.dcap-v2-production .dcap-period button { margin:0 }
+.dcap-v2-production .dcap-period select {
+  max-width:100%;
+  min-width:0;
+  min-height:44px;
+  padding:.5rem .75rem;
+  border:1px solid var(--border);
+  border-radius:9px;
+  background:var(--bg-secondary);
+  color:var(--text);
+  font:inherit;
+  font-size:.95rem;
+  color-scheme:dark;
+}
+.dcap-v2-production .dcap-period select:focus-visible { outline:2px solid var(--cyan);outline-offset:3px }
+.dcap-v2-production .dcap-results > :first-child { margin-top:0 }
+.dcap-v2-production .dcap-results > .points-kpi-grid { margin-bottom:1.5rem }
+.dcap-v2-production .dcap-no-awards { color:var(--muted);margin:1rem 0 }
+.dcap-history-compact { display:none }
+@media(max-width:600px) {
+  .dcap-v2-production .dcap-season-history .dcap-v2-table { min-width:0;font-size:.81rem }
+  .dcap-v2-production .dcap-season-history :is(th,td) { padding-inline:.25rem;vertical-align:middle }
+  .dcap-v2-production .dcap-season-history thead th { white-space:nowrap }
+  .dcap-v2-production .dcap-season-history th:first-child { min-width:0;overflow-wrap:normal;text-wrap:balance }
+}
+@media(max-width:420px) {
+  .dcap-history-full { display:none }
+  .dcap-history-compact { display:inline }
+}
+@media(max-width:360px) {
+  .dcap-v2-production .dcap-season-history :is(th,td) { font-size:.75rem;padding-inline:.2rem }
+}
