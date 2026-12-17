@@ -69,5 +69,6 @@
 @media(max-width:600px) {
   .dcap-v2-production .dcap-season-history .dcap-v2-table { min-width:0;font-size:.81rem }
   .dcap-v2-production .dcap-season-history :is(th,td) { padding-inline:.25rem;vertical-align:middle }
-  .dcap-v2-production .dcap-season-history th:first-child { min-width:0;overflow-wrap:anywhere;text-wrap:balance }
+  .dcap-v2-production .dcap-season-history thead th { white-space:nowrap }
+  .dcap-v2-production .dcap-season-history th:first-child { min-width:0;overflow-wrap:normal;text-wrap:balance }
 }

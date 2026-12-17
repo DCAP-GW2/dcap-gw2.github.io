@@ -82,6 +82,12 @@ async function checkSeasonHistoryFits(page) {
  const fits=await panel.evaluate(node=>node.scrollWidth<=node.clientWidth &&
   [...node.querySelectorAll('th,td')].every(cell=>cell.clientWidth>0 && cell.scrollWidth<=cell.clientWidth));
  assert(fits,'Season history must show all four columns without scrolling at '+page.viewportSize().width+'px');
+ const singleLine=await panel.locator('thead th').evaluateAll(cells=>cells.every(cell=>{
+  const range=document.createRange();
+  range.selectNodeContents(cell);
+  return range.getClientRects().length===1;
+ }));
+ assert(singleLine,'Season history headings should stay on one line at '+page.viewportSize().width+'px');
 }
 const e=await context(390,true);
 try{
