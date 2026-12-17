@@ -208,8 +208,11 @@ function view(root,name,doc,result,privatePreview){
     const row = monthly(key).rows.find(r => r.member.id === member.id);
     if (row) historyRows.push([label, fmt(row.points), fmt(row.count), row.rank]);
   }
-  if (historyRows.length) root.append(el('h2','Season history'),
-    table(['Season','Points','Contributions','Rank'],historyRows));
+  if (historyRows.length) {
+    const history = table(['Season','Points','Contributions','Rank'],historyRows);
+    history.classList.add('dcap-season-history');
+    root.append(el('h2','Season history'),history);
+  }
   root.append(el('h2','Contribution history'));
   const personal=awards.filter(a=>a.memberId===member.id).sort((a,b)=>b.eventDate.localeCompare(a.eventDate)||a.id.localeCompare(b.id));
   const area=el('div');root.append(area);const btn=el('button','Show more','button button-secondary');btn.type='button';btn.setAttribute('aria-expanded','false');const id='dcap-v2-profile-history';area.id=id;btn.setAttribute('aria-controls',id);root.append(btn);

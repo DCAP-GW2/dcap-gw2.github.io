@@ -56,6 +56,21 @@ async function context(width=390,hasTouch=false){
  page.on('request',request=>{if(/\/points\/data\/v2\/releases\/r00[1-9]/.test(request.url()))numbered.push(request.url())});
  return{ctx,page,errors,numbered};
 }
+const currentMonth=new Date().toISOString().slice(0,7);
+const monthKeys=[...new Set(merged.awards.map(a=>a.eventDate.slice(0,7)))].sort().reverse();
+const monthAwards=key=>merged.awards.filter(a=>a.eventDate.startsWith(key+'-'));
+const sumPoints=awards=>awards.reduce((sum,a)=>sum+a.points,0);
+const picker=page=>page.getByRole('combobox',{name:'Season',exact:true});
+async function checkOverview(page,key) {
+ const awards=monthAwards(key);
+ assert.equal(await picker(page).inputValue(),key);
+ assert.deepEqual(await page.locator('.points-kpi-card dd').allTextContents(),[
+  fmt(sumPoints(awards)),fmt(awards.length),fmt(new Set(awards.map(a=>a.memberId)).size),'2.1'
+ ]);
+ if(!awards.length)assert(await page.locator('.dcap-no-awards').isVisible());
+}
+const sumBoard=page=>page.locator('#dcap-v2-leaderboard-results tbody tr').evaluateAll(rows=>
+ rows.reduce((sum,row)=>sum+Number(row.cells[2].textContent.replaceAll(',','')),0));
 const e=await context(390,true);
 try{
  const page=e.page;
@@ -70,33 +85,49 @@ try{
   if(path==='/points/'){
    const hero=page.locator('.points-hero');
    assert.equal(await hero.locator('[data-points-period]').innerText(),'Latest contributions: '+valid.throughDate);
-   assert.equal(await hero.locator('[data-points-season]').innerText(),merged.season.displayLabel);
+   await checkOverview(page,currentMonth);
+   assert.equal(await hero.locator('[data-points-season]').innerText(),await picker(page).locator('option:checked').textContent());
    assert.equal(new URL(await hero.getByRole('link',{name:/Rule 2\.1/}).getAttribute('href')).pathname,'/points/how-points-work/');
-   assert.deepEqual(await page.locator('.points-kpi-card dd').allTextContents(),[fmt(expectedPoints),fmt(expectedAwards),fmt(valid.publicMembers),'2.1']);
+   await picker(page).selectOption('2026-09');
+   await checkOverview(page,'2026-09');
+   assert.equal(await hero.locator('[data-points-season]').innerText(),'Season 0.1 — September 2026');
+   for(const link of await page.locator('.points-dashboard-grid a[href*="season="]').all()){
+    assert.equal(new URL(await link.getAttribute('href')).searchParams.get('season'),'2026-09');
+   }
    assert.equal(await page.locator('.points-kpi-card dt').nth(1).innerText(),'Contributions');
    assert.equal(await page.locator('.points-kpi-grid').first().evaluate(x=>getComputedStyle(x).marginBottom),'24px');
    assert(!/original v1 historical points|excluded;|missing public identity states|Explore role contributions/.test(main));
   }
   if(path==='/points/leaderboard/'){
    assert(!/Ranks are partial|No unverified member routes/.test(main));
-   assert.equal(await page.getByRole('button',{name:'Current Season',exact:true}).getAttribute('aria-pressed'),'true');
+   assert.equal(await page.getByRole('button',{name:'Season',exact:true}).getAttribute('aria-pressed'),'true');
    const readRows=()=>page.locator('.dcap-v2-production tbody tr').evaluateAll(trs=>trs.map(tr=>{
     const link=tr.querySelector('a');
     return [[...tr.cells].map(cell=>cell.innerText),new URL(link.href).searchParams.get('member')];
    }));
-   assert.equal(await page.locator('.dcap-v2-production thead').innerText().then(x=>x.includes('Contributions')),true);
-   const current=merged.awards.filter(a=>a.cycleId===merged.season.rawCycleId);
-   const byMember=new Map();
-   for(const a of current){const old=byMember.get(a.memberId)||{points:0,count:0};old.points+=a.points;old.count++;byMember.set(a.memberId,old)}
-   const currentRanked=merged.members.map(m=>({m,...(byMember.get(m.id)||{points:0,count:0})})).filter(x=>x.points>0).sort((a,b)=>b.points-a.points||a.m.id.localeCompare(b.m.id));
-   assert.deepEqual(await readRows(),currentRanked.map(x=>[[String(1+currentRanked.filter(y=>y.points>x.points).length),x.m.displayName,fmt(x.points),fmt(x.count)],x.m.id]));
+   assert.equal(await picker(page).inputValue(),currentMonth);
+   if(!monthAwards(currentMonth).length)assert(await page.locator('.dcap-no-awards').isVisible());
+   let total=0,count=0;
+   for(const key of monthKeys){
+    await picker(page).selectOption(key);
+    assert((await page.locator('.dcap-v2-production thead').innerText()).includes('Contributions'));
+    const current=monthAwards(key);
+    total+=sumPoints(current); count+=current.length;
+    const byMember=new Map();
+    for(const a of current){const old=byMember.get(a.memberId)||{points:0,count:0};old.points+=a.points;old.count++;byMember.set(a.memberId,old)}
+    const currentRanked=merged.members.map(m=>({m,...(byMember.get(m.id)||{points:0,count:0})})).filter(x=>x.points>0).sort((a,b)=>b.points-a.points||a.m.id.localeCompare(b.m.id));
+    assert.deepEqual(await readRows(),currentRanked.map(x=>[[String(1+currentRanked.filter(y=>y.points>x.points).length),x.m.displayName,fmt(x.points),fmt(x.count)],x.m.id]));
+   }
+   assert.equal(total,expectedPoints);
+   assert.equal(count,expectedAwards);
+   record('every monthly row matches independent per-member totals and ranks');
    await page.getByRole('button',{name:'All Time',exact:true}).tap();
    assert.equal(await page.getByRole('button',{name:'All Time',exact:true}).getAttribute('aria-pressed'),'true');
-   assert.equal(await page.getByRole('button',{name:'Current Season',exact:true}).getAttribute('aria-pressed'),'false');
+   assert.equal(await page.getByRole('button',{name:'Season',exact:true}).getAttribute('aria-pressed'),'false');
    const ranked=[...merged.members].filter(m=>m.candidatePoints>0).sort((a,b)=>b.candidatePoints-a.candidatePoints||a.id.localeCompare(b.id));
    assert.deepEqual(await readRows(),ranked.map(m=>[[String(m.partialRank),m.displayName,fmt(m.candidatePoints),fmt(m.awardCandidateCount)],m.id]));
-   await page.getByRole('button',{name:'Current Season',exact:true}).press('Space');
-   assert.equal(await page.getByRole('button',{name:'Current Season',exact:true}).getAttribute('aria-pressed'),'true');
+   await page.getByRole('button',{name:'Season',exact:true}).press('Space');
+   assert.equal(await page.getByRole('button',{name:'Season',exact:true}).getAttribute('aria-pressed'),'true');
 
   }
   if(path==='/points/rewards/')assert.equal((await page.locator('.points-rewards-status-card').innerText()).trim(),'Coming Soon');
@@ -112,6 +143,10 @@ try{
    assert(tableFits,path+' should show every column without horizontal scrolling');
   }
   if(path==='/points/statistics/'){
+   assert.equal(await picker(page).inputValue(),currentMonth);
+   await picker(page).selectOption('2026-09');
+   assert.equal(await page.locator('.points-stat-bar-fill').count(),new Set(monthAwards('2026-09').map(a=>a.eventId)).size);
+   await picker(page).selectOption('all');
    assert.equal(await page.locator('.points-daily-chart svg').count(),1);
    assert.equal(await page.locator('.points-stat-bar-fill').count(),merged.aggregates.eventTotals.length);
    assert.equal(await page.getByRole('heading',{name:'Recent contributions',exact:true}).count(),1);
@@ -144,7 +179,11 @@ try{
  await page.goto(route('/points/members/profile/?member='+name),{waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>window.DCAP_V2_STATUS?.revision==='live',{timeout:30000});
  assert((await page.locator('main').innerText()).includes(baseline.members[0].displayName));
- record('live historical member profile preserved');
+ const personal=merged.awards.filter(a=>a.memberId===name);
+ const history=await page.locator('.dcap-season-history tbody tr').evaluateAll(rows=>rows.map(r=>[...r.cells].map(c=>c.textContent)));
+ assert.equal(history.length,new Set(personal.map(a=>a.eventDate.slice(0,7))).size);
+ assert.equal(history.reduce((sum,row)=>sum+Number(row[1].replaceAll(',','')),0),sumPoints(personal));
+ record('live historical member profile and season history preserved');
  const historyDate=page.locator('#dcap-v2-profile-history tbody th').first();
  assert.equal(await historyDate.evaluate(cell=>getComputedStyle(cell).whiteSpace),'nowrap','mobile history dates stay on one line');
  const personalCount=merged.awards.filter(a=>a.memberId===name).length;
@@ -184,8 +223,11 @@ try{
  await e.ctx.route('https://script.google.com/macros/s/**',r=>r.abort());
  await page.goto(route('/points/'),{waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>window.DCAP_V2_STATUS?.state==='last-available',{timeout:30000});
+ await checkOverview(page,currentMonth);
+ await page.goto(route('/points/leaderboard/?season=all'),{waitUntil:'domcontentloaded'});
+ await page.waitForFunction(()=>window.DCAP_V2_STATUS?.state==='last-available');
  const last=await page.locator('main').innerText();
- assert(last.includes(fmt(expectedPoints)));assert(last.includes('Last available validated data'));
+ assert.equal(await sumBoard(page),expectedPoints);assert(last.includes('Last available validated data'));
  assert.equal(await page.locator('.dcap-v2-warning').count(),1);
  record('network failure retains previously verified public '+expectedPoints+' point payload');
 }finally{await e.ctx.close()}
@@ -206,6 +248,7 @@ try{
    await wide.page.waitForSelector('.dcap-v2-production');
    assert(await wide.page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth),path+' overflows at '+width);
    if(path==='/points/leaderboard/'){
+    await picker(wide.page).selectOption('2026-09');
     const tableFits=await wide.page.locator('#dcap-v2-leaderboard-results .dcap-v2-scroll').evaluate(panel=>panel.scrollWidth<=panel.clientWidth);
     assert(tableFits,'Leaderboard scores and contributions must fit at '+width);
    }
@@ -254,7 +297,9 @@ try{
  await fresh.page.goto(start+'/points/?dcapV2Review=private',{waitUntil:'domcontentloaded'});
  await fresh.page.waitForFunction(()=>window.DCAP_V2_STATUS?.revision==='r000',{timeout:30000});
  const text=await fresh.page.locator('main').innerText();
- assert(text.includes(fmt(baseline.population.candidatePoints)));
+ await fresh.page.goto(start+'/points/leaderboard/?season=all&dcapV2Review=private',{waitUntil:'domcontentloaded'});
+ await fresh.page.waitForFunction(()=>window.DCAP_V2_STATUS?.revision==='r000');
+ assert.equal(await sumBoard(fresh.page),baseline.population.candidatePoints);
  assert(text.includes('Historical snapshot'));
  assert.match(await fresh.page.locator('.dcap-v2-warning').innerText(),/current contributions are unavailable/);
  record('first-visit outage falls back to frozen r000 / '+baseline.population.candidatePoints+' points');

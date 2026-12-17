@@ -65,3 +65,8 @@
 .dcap-v2-production .dcap-results > :first-child { margin-top:0 }
 .dcap-v2-production .dcap-results > .points-kpi-grid { margin-bottom:1.5rem }
 .dcap-v2-production .dcap-no-awards { color:var(--muted);margin:1rem 0 }
+@media(max-width:600px) {
+  .dcap-v2-production .dcap-season-history .dcap-v2-table { min-width:0;font-size:.81rem }
+  .dcap-v2-production .dcap-season-history :is(th,td) { padding-inline:.25rem }
+  .dcap-v2-production .dcap-season-history th:first-child { min-width:0;overflow-wrap:anywhere }
+}
