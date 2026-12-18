@@ -224,10 +224,7 @@ function view(root,name,doc,result,privatePreview){
   let expanded=false;const render=()=>{area.replaceChildren(table(['Date','Event','Role','Points'],personal.slice(0,expanded?personal.length:5).map(a=>[a.eventDate,doc.events.find(e=>e.id===a.eventId)?.label||a.eventId,a.provenanceType==='OWNER_MANUAL_OTHER_COMMANDER'?'Other Commander':(doc.rules.find(r=>r.id===a.ruleId)?.roleLabel||a.roleId),fmt(a.points)])));btn.hidden=personal.length<=5;btn.textContent=expanded?'Show fewer':'Show more';btn.setAttribute('aria-expanded',String(expanded))};btn.addEventListener('click',()=>{expanded=!expanded;render()});render();
  }else if(name==='how'){
   intro(root,'DCAP Points Rules',doc,result);
-  root.append(el('h2','Monthly seasons'),
-    el('p','Each season starts at 00:00 UTC on the first day of the month. Your points count towards the month of the event, even when logged later. Each new leaderboard starts at zero. Your previous rankings and All Time points stay available.'),
-    el('p','September to December 2026 are the test seasons 0.1 to 0.4. January 2027 is Season 1, February is Season 2, and numbering continues monthly.'),
-    el('h2','Points by role'));
+  root.append(el('h2','Points by role'));
   // Display-only DBS summary; keep the three approved roles and award records intact.
   const rows=doc.rules.filter(r=>r.eventId!=='dbs').map(r=>[
    r.eventId==='actual-event-retained'?'Other Events':r.eventId==='all-events'?'All Events':r.eventLabel,
