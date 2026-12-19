@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0b1020">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; script-src 'self'; connect-src https://dcap-officers.hal-intania92.workers.dev; base-uri 'none'; form-action 'none'">
+  <title>Officer sign-in | DCAP Points</title>
+  <link rel="icon" type="image/png" href="../../assets/brand/dcap-emblem.png">
+  <link rel="stylesheet" href="../../css/style.css">
+  <link rel="stylesheet" href="entry.css">
+  <script defer src="entry.js"></script>
+</head>
+<body>
+  <header class="officer-header">
+    <a href="../../" aria-label="DCAP home"><img src="../../assets/brand/dcap-logo-horizontal.png" width="2172" height="724" alt="DCAP"></a>
+    <a href="../../points/">← Back to Points</a>
+  </header>
+  <main class="officer-main">
+    <section class="officer-entry" aria-labelledby="title">
+      <img src="../../assets/brand/dcap-emblem.png" alt="" width="96" height="96">
+      <p class="eyebrow">DCAP Points · Officer pilot</p>
+      <h1 id="title">Officer sign-in</h1>
+      <p>Use your approved Discord account to review event logs and check contributions.</p>
+      <div class="entry-actions">
+        <a id="login" class="button button-gold" hidden>Continue with Discord <span aria-hidden="true">→</span></a>
+        <p id="notice" role="status">Checking portal availability…</p>
+        <button id="retry" class="button button-secondary" hidden>Try again</button>
+        <noscript>Enable JavaScript to check availability and sign in.</noscript>
+      </div>
+      <p class="entry-note">DCAP requests your Discord identity only. This pilot keeps test submissions in your tab and leaves the leaderboard unchanged.</p>
+    </section>
+  </main>
+</body>
+</html>
