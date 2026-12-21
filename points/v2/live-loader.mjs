@@ -1,5 +1,5 @@
 /**
- * Browser refreshes the registry and optionally the separate public officer awards.
+ * Browser refreshes a single read-only v2 public feed, just like v1.
  * No r001/r002 manifest or GitHub deployment is involved in routine awards.
  * Production read-only endpoint is enabled only by the explicitly approved cutover.
  */
@@ -70,17 +70,16 @@ async function requestFeed(){
   return {doc,text:utf8.decode(bytes)};
  }finally{clearTimeout(timer)}
 }
-export async function loadV2(append=null){
+export async function loadV2(){
  const hist=await loadHistorical();
  if(!hist.data)return hist;
  const baseline=hist.data;
  if(!LIVE_FEED_ENABLED||!safeEndpoint(LIVE_FEED_URL))return hist;
 
- const finish=(registry,result)=>typeof append==='function'?append(baseline,registry,result,boundedResponse):result;
  const cache=await acceptedCache(baseline);
  if(cache&&Date.now()-cache.savedAt<LIVE_CACHE_MS&&Date.now()>=cache.savedAt){
-  return finish(cache.feed,{state:'current-cache',source:'browser-cache',revision:'live',
-   data:cache.merged});
+  return {state:'current-cache',source:'browser-cache',revision:'live',
+   data:cache.merged};
  }
  try{
   const {doc,text}=await requestFeed();
@@ -88,10 +87,10 @@ export async function loadV2(append=null){
   if(cache&&!previousAwardsPreserved(cache.feed,doc))throw Error('NON_MONOTONIC_PUBLIC_AWARDS');
   const merged=combineFeed(baseline,doc);
   saveCache({text,savedAt:Date.now()});
-  return finish(doc,{state:'primary',source:'approved-read-only-feed',revision:'live',data:merged});
+  return {state:'primary',source:'approved-read-only-feed',revision:'live',data:merged};
  }catch{
   // Rejected/offline feeds never appear, and no private diagnostics are logged.
-  if(cache)return finish(cache.feed,{state:'last-available',source:'browser-last-available',revision:'live',data:cache.merged});
+  if(cache)return {state:'last-available',source:'browser-last-available',revision:'live',data:cache.merged};
   return {state:'last-available',source:'pinned-historical-r000',revision:'r000',data:baseline};
  }
 }

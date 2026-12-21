@@ -1,6 +1,5 @@
 /** Production-shaped seven-view client. Never rescoring; only verified public awards. */
 import {allTimeRows, monthlyResults, nextMonthUTC, seasonCalendar} from './seasons.mjs';
-import {withOfficerAwards} from './officer-awards.mjs';
 import {loadV2} from './live-loader.mjs';
 const el=(tag,content='',cls='')=>{const x=document.createElement(tag);if(content!==null)x.textContent=String(content);if(cls)x.className=cls;return x};
 const fmt=x=>new Intl.NumberFormat('en-NZ').format(x);
@@ -32,7 +31,7 @@ function dailyActivity(root,awards){
  const details=el('details',null,'dcap-v2-daily-totals'),summary=el('summary','Daily Points totals');details.append(summary,table(['Date','Points'],days.map(([date,points])=>[date,fmt(points)])));root.append(details);
 }
 function table(columns,records){const wrap=el('div',null,'dcap-v2-scroll points-panel glass-panel');wrap.tabIndex=0;wrap.setAttribute('role','region');wrap.setAttribute('aria-label',columns.join(', '));const t=el('table',null,'dcap-v2-table points-table');const thead=el('thead'),hr=el('tr');for(const c of columns){const th=el('th',c);th.scope='col';hr.append(th)}thead.append(hr);t.append(thead);const body=el('tbody');for(const cells of records){const tr=el('tr');for(let i=0;i<cells.length;i++){const td=el(i===0?'th':'td');if(i===0)td.scope='row';const value=cells[i];if(value instanceof Node)td.append(value);else td.textContent=String(value);tr.append(td)}body.append(tr)}t.append(body);wrap.append(t);return wrap}
-const intro=(root,title,doc,result)=>{root.append(el('h2',title));if(result.officerUnavailable)root.append(el('p','Officer updates are unavailable. Recent contributions may be missing.','dcap-v2-warning'));else if(result.state==='last-available')root.append(el('p',doc.continuing?'Last available validated data — the current feed could not be retrieved.':'Historical snapshot — current contributions are unavailable.','dcap-v2-warning'))};
+const intro=(root,title,doc,result)=>{root.append(el('h2',title));if(result.state==='last-available')root.append(el('p',doc.continuing?'Last available validated data — the current feed could not be retrieved.':'Historical snapshot — current contributions are unavailable.','dcap-v2-warning'))};
 function seasonLink(path, key, privatePreview) {
   const target = new URL(url(path, null, privatePreview));
   if (key) target.searchParams.set('season', key);
@@ -249,7 +248,7 @@ function view(root,name,doc,result,privatePreview){
 export async function mount(viewName,{privatePreview=false}={}) {
  const original=document.querySelector('main');if(!original)return false;
  // Only verified public data may replace the page's loading state.
-  const result=await loadV2(withOfficerAwards);if(!result.data)return false;
+  const result=await loadV2();if(!result.data)return false;
   const outlet=el('section',null,'dcap-v2-production');
   outlet.setAttribute('aria-label','DCAP v'+ruleVersion(result.data)+' verified published data');
   view(outlet,viewName,result.data,result,privatePreview);
