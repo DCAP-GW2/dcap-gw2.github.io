@@ -52,7 +52,8 @@ for (const scenario of ['ready', 'offline', 'unexpected', 'unconfigured']) {
 
 function launch(hash = '') {
   const callbacks = {}, sent = [], main = {}, direct = {hidden:true}, status = {};
-  const workspace = {contentWindow:{},hidden:true};
+  const workspace = {clientWidth:360, clientHeight:760, hidden:true,
+    contentWindow:{postMessage(msg,target){workspace.last=[msg.type,msg.width,msg.height,target]}}};
   const location = {hash,replace(path){this.destination=path}};
   const window = {addEventListener(type,fn){callbacks[type]=fn}};
   window.top = window.self = window;
@@ -70,7 +71,7 @@ function launch(hash = '') {
   });
   const receive = (type,proof,origin=host,source=workspace.contentWindow) =>
     callbacks.message({origin,source,data:{type,proof}});
-  return {workspace,main,sent,receive,location,direct};
+  return {workspace,main,sent,receive,location,direct,callbacks};
 }
 
 test('Only the intended frame can start a single Discord authorization', () => {
@@ -103,4 +104,16 @@ test('The signed-in view supports sign-out, bookmarks and blocked-cookie fallbac
   const blocked=launch('#login');
   blocked.receive('fallback');
   assert.equal(blocked.direct.hidden,false);
+});
+
+
+test('Frame sizing is sent only to the private workspace and follows rotation', () => {
+  const {workspace,receive,callbacks} = launch();
+  assert.equal(workspace.last,undefined);
+  receive('workspace');
+  assert.deepEqual(workspace.last,['viewport',360,760,host]);
+  workspace.clientWidth=760;
+  workspace.clientHeight=360;
+  callbacks.resize();
+  assert.deepEqual(workspace.last,['viewport',760,360,host]);
 });
