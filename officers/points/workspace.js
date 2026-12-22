@@ -27,6 +27,15 @@ function openWorkspace() {
       state = 'active';
       document.querySelector('main').hidden = true;
       frame.hidden = false;
+      // Some browsers size a cross-origin frame at a different zoom from its parent.
+      // Give the child a hard upper bound without sharing any application data.
+      function fit() {
+        frame.contentWindow.postMessage({
+          type: 'viewport', width: frame.clientWidth, height: frame.clientHeight
+        }, worker);
+      }
+      fit();
+      window.addEventListener('resize', fit);
     } else if (type === 'begin' && state === 'starting' &&
                typeof proof === 'string' && /^[A-Za-z0-9_-]{43}$/.test(proof)) {
       // Only a one-way challenge leaves the frame. Never put it in the address bar.
