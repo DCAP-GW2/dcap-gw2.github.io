@@ -3,11 +3,22 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#09131f">
   <meta name="robots" content="noindex,nofollow">
-  <meta http-equiv="refresh" content="0; url=../">
-  <title>Officer Portal | DCAP Points</title>
+  <meta name="referrer" content="strict-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; frame-src https://dcap-officers.hal-intania92.workers.dev; form-action 'self' https://dcap-officers.hal-intania92.workers.dev https://discord.com; base-uri 'none'">
+  <title>Review contributions | DCAP Points</title>
+  <link rel="icon" href="/assets/brand/dcap-emblem.png">
+  <link rel="stylesheet" href="/officers/points/workspace.css">
+  <script defer src="/officers/points/workspace.js"></script>
 </head>
 <body>
-  <p><a href="../">Go to the Officer Portal</a></p>
+  <main>
+    <p id="status" role="status">Opening the Officer Portal…</p>
+    <a href="/officers/">Back to sign-in</a>
+    <a id="direct" hidden href="https://dcap-officers.hal-intania92.workers.dev/auth/discord" rel="noreferrer">Sign in directly with Discord</a>
+    <noscript>Enable JavaScript to review contributions.</noscript>
+  </main>
+  <iframe id="workspace" title="DCAP officer workspace" hidden></iframe>
 </body>
 </html>

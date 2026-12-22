@@ -23,10 +23,11 @@ test('The portal uses the short sign-in copy and links back to the site', () => 
   assert.doesNotMatch(html, /entry-note|Officer pilot|\.\.\/\.\.\//);
 });
 
-test('Old officer bookmarks forward to the portal even without JavaScript', () => {
-  const legacy = read('officers/points/index.html');
-  assert.ok(legacy.includes('http-equiv="refresh" content="0; url=../"'));
-  assert.ok(legacy.includes('<a href="../">'));
+test('The workspace is isolated and retains a sign-in link for old bookmarks', () => {
+  const page = read('officers/points/index.html');
+  assert.ok(page.includes('frame-src ' + host + ';'));
+  assert.ok(page.includes('href="/officers/"'));
+  assert.doesNotMatch(page, /<textarea|allow-same-origin|DISCORD_CLIENT_SECRET|SESSION_SECRET/);
 });
 
 for (const scenario of ['ready', 'offline', 'unexpected', 'unconfigured']) {
@@ -44,7 +45,62 @@ for (const scenario of ['ready', 'offline', 'unexpected', 'unconfigured']) {
     };
     await runInNewContext(entry, { document: { getElementById: id => elements[id] }, fetch, AbortSignal });
     assert.equal(elements.login.hidden, scenario !== 'ready');
-    assert.equal(elements.login.href, scenario === 'ready' ? host + '/auth/discord' : undefined);
+    assert.equal(elements.login.href, scenario === 'ready' ? '/officers/points/#login' : undefined);
     assert.equal(elements.retry.hidden, scenario === 'ready');
   });
 }
+
+function launch(hash = '') {
+  const callbacks = {}, sent = [], main = {}, direct = {hidden:true}, status = {};
+  const workspace = {contentWindow:{},hidden:true};
+  const location = {hash,replace(path){this.destination=path}};
+  const window = {addEventListener(type,fn){callbacks[type]=fn}};
+  window.top = window.self = window;
+  const document = {
+    getElementById: id => ({workspace,direct,status})[id],
+    querySelector: () => main,
+    createElement: tag => tag === 'form' ? {
+      append(field){this.field=field},submit(){sent.push(this)}
+    } : {},
+    body:{append(){}}
+  };
+  runInNewContext(read('officers/points/workspace.js'), {
+    window,document,location,history:{replaceState(a,b,path){location.path=path}},
+    setTimeout(){},clearTimeout(){}
+  });
+  const receive = (type,proof,origin=host,source=workspace.contentWindow) =>
+    callbacks.message({origin,source,data:{type,proof}});
+  return {workspace,main,sent,receive,location,direct};
+}
+
+test('Only the intended frame can start a single Discord authorization', () => {
+  const {workspace,receive,sent,location} = launch('#login');
+  assert.equal(workspace.src,host+'/frame/start');
+  assert.equal(location.path,'/officers/points');
+  const challenge = 'a'.repeat(43);
+  receive('begin',challenge,'https://example.org');
+  receive('begin',challenge,host,{});
+  receive('begin','invalid');
+  assert.equal(sent.length,0);
+  receive('begin',challenge);
+  receive('begin',challenge);
+  assert.equal(sent.length,1);
+  assert.equal(sent[0].method,'post');
+  assert.equal(sent[0].action,host+'/auth/discord');
+  assert.equal(sent[0].field.value,challenge);
+});
+
+test('The signed-in view supports sign-out, bookmarks and blocked-cookie fallback', () => {
+  const {workspace,main,receive,location} = launch();
+  assert.equal(workspace.src,host+'/frame/open');
+  receive('workspace',null,'https://example.org');
+  assert.equal(workspace.hidden,true);
+  receive('workspace');
+  assert.equal(workspace.hidden,false);
+  assert.equal(main.hidden,true);
+  receive('signed-out');
+  assert.equal(location.destination,'/officers/');
+  const blocked=launch('#login');
+  blocked.receive('fallback');
+  assert.equal(blocked.direct.hidden,false);
+});

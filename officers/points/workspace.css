@@ -1,0 +1,6 @@
+html, body, iframe { margin: 0; width: 100%; height: 100%; border: 0; }
+body { background: #09131f; color: #eff5fc; font: 16px/1.6 system-ui, sans-serif; }
+main { padding: 12vh 20px; text-align: center; }
+a { color: #9cddff; margin: 0 10px; }
+iframe { display: block; }
+[hidden] { display: none; }
