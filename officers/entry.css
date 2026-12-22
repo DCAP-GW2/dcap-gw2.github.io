@@ -23,8 +23,8 @@ body { background: radial-gradient(ellipse at 50% 36%, #172d49, var(--bg) 72%); 
 .officer-entry p { margin: 0; color: #c0cfe1; }
 .officer-entry .eyebrow { color: #ffd08b; letter-spacing: .12em; font-size: .78rem; }
 .officer-entry h1 { font-size: clamp(1.9rem, 5vw, 2.65rem); margin: 6px 0 14px; line-height: 1.15; letter-spacing: -.03em; }
-.entry-actions { margin: 25px 0; }
+.officer-entry h1 + p { text-wrap: balance; }
+.entry-actions { margin-top: 25px; }
 .entry-actions .button { cursor: pointer; width: 100%; }
 .entry-actions [hidden] { display: none; }
 .entry-actions button { margin-top: 14px; }
-.officer-entry .entry-note { font-size: .9rem; border-top: 1px solid var(--border); padding-top: 20px; color: var(--muted); }
