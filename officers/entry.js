@@ -15,7 +15,7 @@ async function checkPortal() {
     if (!response.ok || await response.text() !== 'dcap-officers-v1') {
       throw new Error('Unavailable');
     }
-    login.href = origin + '/auth/discord';
+    login.href = '/officers/points/#login';
     login.hidden = false;
     notice.textContent = '';
   } catch {
